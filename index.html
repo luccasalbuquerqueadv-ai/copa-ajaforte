@@ -168,6 +168,12 @@ body.ready .boot{opacity:1;transform:none}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}
 .confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+/* escolha equipe x individual */
+.mod .preco{margin-top:10px;font-family:"Barlow Condensed",Impact,sans-serif;font-style:italic;font-weight:900;font-size:30px;color:var(--red);line-height:1}
+.mod .preco small{font-size:16px}
+.mod p.sub{margin:8px 0 0;font-size:14px;color:var(--muted)}
+.price-ind{display:inline-flex;align-items:baseline;gap:6px;background:var(--red);color:#fff;border-radius:12px;padding:8px 14px;margin-bottom:14px}
+.price-ind b{font-family:"Barlow Condensed",Impact,sans-serif;font-style:italic;font-weight:900;font-size:34px;line-height:1}
 @media (max-width:640px){
   .hero-info{grid-template-columns:1fr}
   .prices,.rules,.mods,.grid{grid-template-columns:1fr}
@@ -231,6 +237,37 @@ body.ready .boot{opacity:1;transform:none}
       <p class="hint rv" style="margin-top:12px">Confrontos por sorteio, em chave eliminatória: perdeu, saiu; venceu, avançou. Troféu e medalhas de ouro aos campeões e medalhas de prata aos vices, nas duas modalidades.</p>
     </section>
 
+    <section class="card">
+      <div class="kicker rv">Como quer se inscrever?</div>
+      <h2 class="split">Equipe ou <em>individual</em></h2>
+      <div class="mods">
+        <button type="button" class="mod rv l" data-modo="EQ" aria-pressed="true">
+          <div class="ico">👥</div><h3>Equipe</h3><span class="tag">Time completo</span>
+          <p class="sub">O(a) responsável cadastra a equipe e os atletas e paga por atleta.</p>
+        </button>
+        <button type="button" class="mod rv r" style="--d:120ms" data-modo="IND" aria-pressed="false">
+          <div class="ico">🙋</div><h3>Individual</h3><span class="tag">Só o seu nome</span>
+          <p class="sub">Sem equipe? Inscreva-se sozinho(a); a diretoria encaixa você num time.</p>
+          <div class="preco"><small>R$ </small>30</div>
+        </button>
+      </div>
+    </section>
+
+    <form id="formInd" class="hidden" novalidate>
+      <section class="card">
+        <div class="kicker rv">Inscrição individual</div>
+        <h2 class="split">Só o seu <em>nome</em></h2>
+        <div class="price-ind rv"><span>Valor à vista no Pix</span><b>R$ 30</b></div>
+        <div class="rv"><label class="f" for="nomeInd">Nome completo</label><input type="text" id="nomeInd" maxlength="100" autocomplete="name" placeholder="Nome e sobrenome"></div>
+        <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Site<input type="text" id="siteInd" tabindex="-1" autocomplete="off"></label></div>
+        <label class="check rv" style="margin-top:14px"><input type="checkbox" id="consentInd">
+          <span>Declaro que li o regulamento e autorizo o uso do meu nome pela Ajaforte Cariri exclusivamente para a organização da I Copa Ajaforte Cariri (Lei 13.709/2018).</span></label>
+        <div id="errorsInd" class="alert err hidden" role="alert"></div>
+        <button type="submit" class="btn primary rv" id="submitInd" style="margin-top:14px">Gerar Pix de R$ 30</button>
+        <p class="hint rv" style="text-align:center">Depois de gerar, aparece o QR Code do Pix e o campo para enviar o comprovante.</p>
+      </section>
+    </form>
+
     <form id="form" novalidate>
       <section class="card">
         <div class="kicker rv">Passo 1</div>
@@ -283,10 +320,10 @@ body.ready .boot{opacity:1;transform:none}
     <section class="card">
       <div class="kicker rv">Já se inscreveu?</div>
       <h2 class="split">Enviar <em>comprovante</em></h2>
-      <p class="hint rv" style="margin-top:-6px">Se pagou depois, envie o comprovante aqui com o código da inscrição.</p>
+      <p class="hint rv" style="margin-top:-6px">Se pagou depois, envie o comprovante aqui com o código da inscrição. Na inscrição individual (código IND), informe o nome completo.</p>
       <div class="grid" style="margin-top:10px">
         <div class="rv"><label class="f" for="lateCode">Código da inscrição</label><input type="text" id="lateCode" placeholder="FUT-001" maxlength="8" style="text-transform:uppercase"></div>
-        <div class="rv" style="--d:80ms"><label class="f" for="lateCpf">CPF do(a) responsável</label><input type="tel" id="lateCpf" inputmode="numeric" data-mask="cpf" placeholder="000.000.000-00"></div>
+        <div class="rv" style="--d:80ms"><label class="f" for="lateCpf" id="lateCpfLbl">CPF do(a) responsável</label><input type="tel" id="lateCpf" inputmode="numeric" data-mask="cpf" placeholder="000.000.000-00"></div>
       </div>
       <div style="margin-top:12px" class="rv" data-upload="late"></div>
     </section>
@@ -386,6 +423,8 @@ var MOCK = {
   inscrever:function(p){ MOCK.n[p.modalidade]++; var v=p.atletas.reduce(function(s,a){return s+(a.categoria==='ADV'?30:50);},0);
     return {codigo:p.modalidade+'-00'+MOCK.n[p.modalidade],valor:v,modalidade:MODS[p.modalidade].nome,equipe:p.equipe,atletas:p.atletas.length,
       pix:{chave:'chave-de-exemplo@exemplo.com',nome:'FAVORECIDA EXEMPLO',cidade:'JUAZEIRO'}}; },
+  inscreverIndividual:function(p){ MOCK.ind=(MOCK.ind||0)+1;
+    return {codigo:'IND-00'+MOCK.ind,valor:30,nome:p.nome,individual:true,pix:{chave:'chave-de-exemplo@exemplo.com',nome:'FAVORECIDA EXEMPLO',cidade:'JUAZEIRO'}}; },
   enviarComprovante:function(){ return {ok:true}; }
 };
 if (DEMO) $('demo').classList.remove('hidden');
@@ -622,7 +661,7 @@ function confete(){
 }
 function mostrarConfirmacao(r){
   $('viewForm').classList.add('hidden'); $('summary').classList.remove('show'); $('viewDone').classList.remove('hidden');
-  $('doneLine').textContent = r.equipe + ' · ' + r.modalidade + ' · ' + r.atletas + ' atletas';
+  $('doneLine').textContent = r.individual ? r.nome + ' · inscrição individual' : r.equipe + ' · ' + r.modalidade + ' · ' + r.atletas + ' atletas';
   $('doneCode').textContent = r.codigo;
   $('doneAmount').textContent = ''; $('doneAmount').appendChild(el('small',{text:'R$ '}));
   var v = el('span',{'data-v':'0'}); $('doneAmount').appendChild(v); tween(v, r.valor, brl, 1100);
@@ -676,13 +715,48 @@ function montarUpload(slot){
     var codigo, cpf;
     if (slot==='done'){ codigo=state.ultimo.codigo; cpf=state.ultimo.cpfResponsavel; }
     else { codigo=$('lateCode').value.trim().toUpperCase(); cpf=$('lateCpf').value;
-      if (!/^(FUT|VOL)-\d{3}$/.test(codigo) || !cpfOk(cpf)){ msg.className='alert err'; msg.textContent='Informe o código (ex.: FUT-001) e o CPF do(a) responsável.'; input.value=''; return; } }
+      var ind = /^IND-/.test(codigo);
+      if (!/^(FUT|VOL|IND)-\d{3}$/.test(codigo) || (ind ? cpf.trim().split(/\s+/).length<2 : !cpfOk(cpf))){ msg.className='alert err';
+        msg.textContent = ind ? 'Informe o código (ex.: IND-001) e o nome completo, como na inscrição.' : 'Informe o código (ex.: FUT-001) e o CPF do(a) responsável.'; input.value=''; return; } }
     if (f.size > 8*1024*1024){ msg.className='alert err'; msg.textContent='Arquivo acima de 8 MB.'; input.value=''; return; }
     lerArquivo(f).then(function(a){ return call('enviarComprovante', codigo, cpf, a.b64, a.mime, a.nome); })
-      .then(function(){ msg.className='alert ok'; msg.textContent='Comprovante recebido. A diretoria vai conferir e confirmar a vaga da equipe.'; label.classList.add('hidden'); })
+      .then(function(){ msg.className='alert ok'; msg.textContent = /^IND-/.test(codigo) ? 'Comprovante recebido. A diretoria vai conferir e confirmar a sua inscrição.' : 'Comprovante recebido. A diretoria vai conferir e confirmar a vaga da equipe.'; label.classList.add('hidden'); })
       .catch(function(e){ msg.className='alert err'; msg.textContent=(e && e.message || String(e)).replace(/^Error:\s*/,''); input.value=''; });
   });
 }
+/* ---------- equipe x individual ---------- */
+function escolherModo(m){
+  document.querySelectorAll('[data-modo]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-modo')===m)); });
+  $('form').classList.toggle('hidden', m!=='EQ');
+  $('formInd').classList.toggle('hidden', m!=='IND');
+  onScroll();
+  var alvo = m==='IND' ? $('formInd') : $('form');
+  setTimeout(function(){ alvo.scrollIntoView({behavior:REDUZ?'auto':'smooth',block:'start'}); }, 120);
+}
+document.querySelectorAll('[data-modo]').forEach(function(b){ b.addEventListener('click', function(){ escolherModo(b.getAttribute('data-modo')); }); });
+$('lateCode').addEventListener('input', function(){
+  var ind = /^IND/i.test(this.value.trim()), c = $('lateCpf');
+  if (ind === (c.getAttribute('data-mask')!=='cpf')) return;
+  c.value = '';
+  if (ind){ $('lateCpfLbl').textContent='Nome completo (como na inscrição)'; c.removeAttribute('data-mask'); c.type='text'; c.removeAttribute('inputmode'); c.placeholder='Nome e sobrenome'; }
+  else { $('lateCpfLbl').textContent='CPF do(a) responsável'; c.setAttribute('data-mask','cpf'); c.type='tel'; c.setAttribute('inputmode','numeric'); c.placeholder='000.000.000-00'; }
+});
+$('formInd').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var nome = $('nomeInd').value.replace(/\s+/g,' ').trim(), box = $('errorsInd'), erros = [];
+  if (nome.split(' ').length < 2 || nome.length < 5){ erros.push('Informe o nome completo.'); $('nomeInd').classList.add('bad'); }
+  if (!$('consentInd').checked) erros.push('Marque a declaração de concordância.');
+  box.textContent='';
+  if (erros.length){ box.appendChild(el('ul',{},erros.map(function(t){ return el('li',{text:t}); }))); box.classList.remove('hidden'); return; }
+  box.classList.add('hidden');
+  var btn=$('submitInd'); btn.disabled=true; btn.textContent=''; btn.appendChild(el('span',{cls:'spin'})); btn.appendChild(document.createTextNode(' Gerando Pix…'));
+  call('inscreverIndividual', {nome:nome, consentimento:true, site:$('siteInd').value}).then(function(r){
+    r.cpfResponsavel = nome; state.ultimo = r; mostrarConfirmacao(r);
+  }).catch(function(e){
+    box.textContent=(e && e.message || String(e)).replace(/^Error:\s*/,''); box.classList.remove('hidden');
+  }).then(function(){ btn.disabled=false; btn.textContent='Gerar Pix de R$ 30'; });
+});
+
 montarUpload('late'); montarUpload('done');
 onScroll();
 carregarSituacao();
